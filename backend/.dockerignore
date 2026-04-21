@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+.env.*
+!.env.example
+logs
+*.log
+uploads
+tmp
+coverage
+.DS_Store
+Dockerfile
+.dockerignore
+README.md

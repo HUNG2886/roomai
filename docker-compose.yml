@@ -1,0 +1,84 @@
+name: roomai
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    image: roomai-backend:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: "4000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN}
+      REPLICATE_MODEL_VERSION: ${REPLICATE_MODEL_VERSION:-adirik/interior-design}
+      DAILY_REQUEST_LIMIT: ${DAILY_REQUEST_LIMIT:-5}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-604800}
+      JOB_TTL_SECONDS: ${JOB_TTL_SECONDS:-86400}
+      MAX_IMAGE_SIZE_MB: ${MAX_IMAGE_SIZE_MB:-5}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-memory}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      # Worker runs as its own service, so keep inline worker off.
+      RUN_WORKER_INLINE: "false"
+    ports:
+      - "${API_PORT:-4000}:4000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: roomai-backend:latest
+    build:
+      context: ./backend
+    restart: unless-stopped
+    command: ["node", "worker.js"]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN}
+      REPLICATE_MODEL_VERSION: ${REPLICATE_MODEL_VERSION:-adirik/interior-design}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-604800}
+      JOB_TTL_SECONDS: ${JOB_TTL_SECONDS:-86400}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-memory}
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    image: roomai-frontend:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  redis-data:

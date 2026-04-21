@@ -1,0 +1,41 @@
+# Render Blueprint — deploy the RoomAI backend (API + inline worker) to
+# Render's free Web Service tier.
+#
+# Usage:
+#   1. Push this repo to GitHub.
+#   2. Render → "New +" → "Blueprint" → select this repo.
+#   3. Fill in REPLICATE_API_TOKEN, REDIS_URL (Upstash), CORS_ORIGIN.
+#
+# Free tier notes:
+#   - The service SLEEPS after 15 minutes of no HTTP traffic. Next request
+#     takes ~30s to wake it up. Good enough for demos.
+#   - Running API + worker in one process (RUN_WORKER_INLINE=true) keeps us
+#     inside the single free service allowance.
+
+services:
+  - type: web
+    name: roomai-api
+    runtime: node
+    plan: free
+    region: singapore         # change to oregon/frankfurt if closer to you
+    rootDir: backend
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render injects $PORT automatically; our app reads process.env.PORT.
+      - key: RUN_WORKER_INLINE
+        value: "true"
+      - key: STORAGE_DRIVER
+        value: memory
+      - key: REPLICATE_MODEL_VERSION
+        value: adirik/interior-design
+      # Fill these in Render's UI (marked as "sync: false" = secret per env):
+      - key: REPLICATE_API_TOKEN
+        sync: false
+      - key: REDIS_URL
+        sync: false            # e.g. rediss://default:<pw>@<id>.upstash.io:6379
+      - key: CORS_ORIGIN
+        sync: false            # e.g. https://your-app.vercel.app

@@ -1,0 +1,46 @@
+{
+  "name": "roomai-backend",
+  "version": "2.0.0",
+  "description": "RoomAI - Scalable AI-powered interior redesign backend (Express + Redis + BullMQ + Replicate)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:worker": "node worker.js",
+    "dev": "nodemon server.js",
+    "dev:worker": "nodemon worker.js"
+  },
+  "keywords": [
+    "roomai",
+    "ai",
+    "interior-design",
+    "replicate",
+    "stable-diffusion",
+    "express",
+    "bullmq",
+    "redis",
+    "queue"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.7",
+    "bullmq": "^5.21.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "ioredis": "^5.4.1",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.33.5",
+    "winston": "^3.15.0"
+  },
+  "optionalDependencies": {
+    "@aws-sdk/client-s3": "^3.658.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
